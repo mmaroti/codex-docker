@@ -49,7 +49,7 @@ timezone rather than mounting the host's `/etc/localtime`.
 Interactive Codex launches use `--no-daemon`, so you can manage
 independent instances with tmux.
 
-Tools include Python, PyTorch with CUDA, uv, Lean, Lake, Mathlib,
+Tools include Python, PyTorch with CUDA, pytest, uv, Lean, Lake, Mathlib,
 Comparator, Vampire, CaDiCaL, LaTeX, and OCR. In a container shell:
 
 ```bash

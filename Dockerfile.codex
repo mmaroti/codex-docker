@@ -1,7 +1,7 @@
 FROM debian:13-slim
 
 ARG CODEX_VERSION=0.166.0
-ARG UV_VERSION=0.13.1
+ARG UV_VERSION=0.13.7
 ARG PYTORCH_VERSION=2.11.0
 ARG PYTORCH_INDEX_URL=https://download.pytorch.org/whl/cu128
 ARG VAMPIRE_VERSION=5.1.0
@@ -43,6 +43,7 @@ RUN apt-get update \
         python3-venv \
         ripgrep \
         rustc \
+        rustfmt \
         tar \
         tesseract-ocr \
         tesseract-ocr-hun \
@@ -63,16 +64,18 @@ RUN apt-get update \
 # Keep pip installations separate from Debian's managed Python packages.
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install numpy "torch==${PYTORCH_VERSION}" --index-url "$PYTORCH_INDEX_URL" \
+    && /opt/venv/bin/python -m pip install pytest \
     && chown -R codex:codex /opt/venv
 
 # Invoke the venv interpreter directly: symlinks to it do not preserve the
 # venv prefix when shells replace PATH. Keep Debian's /usr/bin tools intact.
-RUN for tool in python python3 pip pip3; do \
+RUN for tool in python python3 pip pip3 pytest; do \
         printf '#!/bin/sh\nexec /opt/venv/bin/%s "$@"\n' "$tool" > "/usr/local/bin/$tool" \
         && chmod 0755 "/usr/local/bin/$tool" \
         || exit 1; \
     done \
-    && PATH=/usr/local/bin:/usr/bin:/bin python -c 'import sys, torch; assert sys.prefix == "/opt/venv"; assert torch.ones(2).sum().item() == 2; print(torch.__version__)' \
+    && PATH=/usr/local/bin:/usr/bin:/bin python -c 'import sys, torch, pytest; assert sys.prefix == "/opt/venv"; assert torch.ones(2).sum().item() == 2; print(torch.__version__)' \
+    && PATH=/usr/local/bin:/usr/bin:/bin pytest --version \
     && PATH=/usr/local/bin:/usr/bin:/bin pip check
 
 RUN curl --fail --location --silent --show-error \
