@@ -1,6 +1,6 @@
 FROM debian:13-slim
 
-ARG CODEX_VERSION=0.166.0
+ARG CODEX_VERSION=0.169.0
 ARG UV_VERSION=0.13.7
 ARG PYTORCH_VERSION=2.11.0
 ARG PYTORCH_INDEX_URL=https://download.pytorch.org/whl/cu128
@@ -64,7 +64,7 @@ RUN apt-get update \
 # Keep pip installations separate from Debian's managed Python packages.
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install numpy "torch==${PYTORCH_VERSION}" --index-url "$PYTORCH_INDEX_URL" \
-    && /opt/venv/bin/python -m pip install pytest \
+    && /opt/venv/bin/python -m pip install pytest python-sat \
     && chown -R codex:codex /opt/venv
 
 # Invoke the venv interpreter directly: symlinks to it do not preserve the
