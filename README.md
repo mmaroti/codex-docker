@@ -49,7 +49,7 @@ timezone rather than mounting the host's `/etc/localtime`.
 Interactive Codex launches use `--no-daemon`, so you can manage
 independent instances with tmux.
 
-Tools include Python, PyTorch with CUDA, pytest, uv, Lean, Lake, Mathlib,
+Tools include Python, PyTorch with CUDA 12.6, pytest, uv, Lean, Lake, Mathlib,
 Comparator, Vampire, CaDiCaL, LaTeX, and OCR. In a container shell:
 
 ```bash
@@ -59,7 +59,7 @@ lean-mathlib.sh ProofWithMathlib.lean
 lake build
 ```
 
-Lean and Mathlib are pinned to v4.35.0. Comparator and the matching `leanexport`
+Lean and Mathlib are pinned to v4.36.0. Comparator and the matching `leanexport`
 are included in the Lean toolchain, but `lake comparator` and `lake check` depend
 on a nested Bubblewrap sandbox that may be blocked by Docker's default security
 settings. These commands are not part of the supported container workflow.
