@@ -1,6 +1,11 @@
 FROM debian:13-slim
 
+# When releasing a new agent-docker version (currently 0.1.0), bump the tag in
+# build-image.sh, run-codex.sh, run-claude.sh, run-bash.sh, and README.md.
 ARG CODEX_VERSION=0.177.1
+ARG CLAUDE_VERSION=2.1.346
+# SHA-256 from the signed release manifest for the Linux x86-64 binary.
+ARG CLAUDE_SHA256=b76dfbed1b73751a5485bb8d44ea15325854909ac82010a77143b6210c220d06
 ARG UV_VERSION=0.13.14
 ARG PYTORCH_VERSION=2.14.1
 ARG PYTORCH_INDEX_URL=https://download.pytorch.org/whl/cu126
@@ -99,6 +104,13 @@ RUN curl --fail --location --silent --show-error \
     && rm -f /tmp/codex.tar.gz
 
 RUN curl --fail --location --silent --show-error \
+        "https://downloads.claude.ai/claude-code-releases/${CLAUDE_VERSION}/linux-x64/claude" \
+        --output /tmp/claude \
+    && printf '%s  /tmp/claude\n' "$CLAUDE_SHA256" | sha256sum --check \
+    && install --mode 0755 /tmp/claude /usr/local/bin/claude \
+    && rm -f /tmp/claude
+
+RUN curl --fail --location --silent --show-error \
         "https://github.com/vprover/vampire/releases/download/v${VAMPIRE_VERSION}/vampire-Linux-X64.zip" \
         --output /tmp/vampire.zip \
     && mkdir /tmp/vampire \
@@ -117,6 +129,7 @@ RUN mkdir /opt/elan /opt/mathlib \
 COPY --chmod=0755 home/bin/lean-mathlib.sh /usr/local/bin/lean-mathlib.sh
 
 ENV HOME=/home/codex \
+    DISABLE_AUTOUPDATER=1 \
     ELAN_HOME=/opt/elan \
     VIRTUAL_ENV=/opt/venv \
     PATH=/home/codex/bin:/opt/venv/bin:/opt/elan/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -145,10 +158,10 @@ RUN git clone --depth 1 --branch "$MATHLIB_REF" \
     && lake build
 
 # Seed each container's private home with all files from the home template.
-# Codex state is mounted separately by run-codex.sh and never copied into the image.
+# Agent state is mounted by the launchers and excluded from the build context.
 COPY --chown=codex:codex home/ /home/codex/
 
 USER codex
-RUN mkdir -p /home/codex/.codex /home/codex/workspace
+RUN mkdir -p /home/codex/.codex /home/codex/.claude /home/codex/workspace
 WORKDIR /home/codex/workspace
 ENTRYPOINT ["codex"]

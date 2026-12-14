@@ -4,7 +4,7 @@ set -euo pipefail
 codex_uid=${CODEX_UID:-$(id -u)}
 codex_gid=${CODEX_GID:-$(id -g)}
 codex_home=${CODEX_DOCKER_HOME:-${HOME}/.codex-docker}
-codex_image=${CODEX_IMAGE:-codex:0.177.1}
+codex_image=${CODEX_IMAGE:-${AGENT_IMAGE:-agent-docker:0.1.0}}
 workspace_dir=$(pwd -P)
 
 mkdir -p -- "$codex_home"
@@ -34,10 +34,7 @@ if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
     docker_args+=(--gpus all)
 fi
 
-if [[ ${1:-} == bash ]]; then
-    shift
-    docker_args+=(--network bridge --hostname docker --entrypoint bash "$codex_image" "$@")
-elif [[ ${1:-} == login ]]; then
+if [[ ${1:-} == login ]]; then
     docker_args+=(--network host "$codex_image" "$@")
 else
     docker_args+=(--network bridge --hostname docker "$codex_image" --no-daemon --sandbox danger-full-access --ask-for-approval never "$@")

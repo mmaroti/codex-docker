@@ -1,2 +1,4 @@
 /.git
 /home/.codex/**
+/home/.claude
+/home/.claude.json
