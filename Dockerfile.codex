@@ -26,8 +26,11 @@ RUN apt-get update \
         cargo \
         cmake \
         curl \
+        drat-trim \
         ffmpeg \
         file \
+        gap \
+        gap-smallgrp \
         git \
         golang-go \
         gzip \
@@ -35,6 +38,7 @@ RUN apt-get update \
         jq \
         latexmk \
         less \
+        libcadical-dev \
         lmodern \
         ninja-build \
         pandoc \
