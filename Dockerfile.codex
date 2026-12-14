@@ -13,8 +13,8 @@ ARG VAMPIRE_VERSION=5.1.2
 ARG ELAN_VERSION=4.5.0
 ARG MATHLIB_REF=v4.36.0
 ARG LEAN_TOOLCHAIN=leanprover/lean4:${MATHLIB_REF}
-ARG CODEX_GID=1000
-ARG CODEX_UID=1000
+ARG AGENT_GID=1000
+ARG AGENT_UID=1000
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
@@ -67,14 +67,14 @@ RUN apt-get update \
         tidy \
         unzip \
         xz-utils \
-    && groupadd --gid "$CODEX_GID" codex \
-    && useradd --create-home --gid codex --shell /bin/bash --uid "$CODEX_UID" codex
+    && groupadd --gid "$AGENT_GID" agent \
+    && useradd --create-home --gid agent --shell /bin/bash --uid "$AGENT_UID" agent
 
 # Keep pip installations separate from Debian's managed Python packages.
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/python -m pip install numpy "torch==${PYTORCH_VERSION}" --index-url "$PYTORCH_INDEX_URL" \
     && /opt/venv/bin/python -m pip install pytest python-sat \
-    && chown -R codex:codex /opt/venv
+    && chown -R agent:agent /opt/venv
 
 # Invoke the venv interpreter directly: symlinks to it do not preserve the
 # venv prefix when shells replace PATH. Keep Debian's /usr/bin tools intact.
@@ -108,13 +108,6 @@ RUN curl --fail --location --silent --show-error \
     && rm -f /tmp/codex.tar.gz
 
 RUN curl --fail --location --silent --show-error \
-        "https://downloads.claude.ai/claude-code-releases/${CLAUDE_VERSION}/linux-x64/claude" \
-        --output /tmp/claude \
-    && printf '%s  /tmp/claude\n' "$CLAUDE_SHA256" | sha256sum --check \
-    && install --mode 0755 /tmp/claude /usr/local/bin/claude \
-    && rm -f /tmp/claude
-
-RUN curl --fail --location --silent --show-error \
         "https://github.com/vprover/vampire/releases/download/v${VAMPIRE_VERSION}/vampire-Linux-X64.zip" \
         --output /tmp/vampire.zip \
     && mkdir /tmp/vampire \
@@ -125,20 +118,20 @@ RUN curl --fail --location --silent --show-error \
 # Install stable entry points in addition to PATH configuration below. This
 # keeps Lean usable if an interactive environment replaces PATH.
 RUN mkdir /opt/elan /opt/mathlib \
-    && chown codex:codex /opt/elan /opt/mathlib \
+    && chown agent:agent /opt/elan /opt/mathlib \
     && ln -s /opt/elan/bin/elan /usr/local/bin/elan \
     && ln -s /opt/elan/bin/lean /usr/local/bin/lean \
     && ln -s /opt/elan/bin/lake /usr/local/bin/lake
 
 COPY --chmod=0755 home/bin/lean-mathlib.sh /usr/local/bin/lean-mathlib.sh
 
-ENV HOME=/home/codex \
+ENV HOME=/home/agent \
     DISABLE_AUTOUPDATER=1 \
     ELAN_HOME=/opt/elan \
     VIRTUAL_ENV=/opt/venv \
-    PATH=/home/codex/bin:/opt/venv/bin:/opt/elan/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+    PATH=/home/agent/bin:/home/agent/.local/bin:/opt/venv/bin:/opt/elan/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 
-USER codex
+USER agent
 
 RUN curl --fail --location --silent --show-error \
         "https://github.com/leanprover/elan/releases/download/v${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz" \
@@ -161,11 +154,24 @@ RUN git clone --depth 1 --branch "$MATHLIB_REF" \
     && (lake exe cache get || true) \
     && lake build
 
+# Install Claude Code in the native layout it expects, then hand the whole home
+# directory to the agent user. The binary is installed in the same layer as the
+# recursive chown so that the chown does not duplicate it in a new layer.
+USER root
+RUN curl --fail --location --silent --show-error \
+        "https://downloads.claude.ai/claude-code-releases/${CLAUDE_VERSION}/linux-x64/claude" \
+        --output /tmp/claude \
+    && printf '%s  /tmp/claude\n' "$CLAUDE_SHA256" | sha256sum --check \
+    && install -D --mode 0755 /tmp/claude "/home/agent/.local/share/claude/versions/${CLAUDE_VERSION}" \
+    && mkdir -p /home/agent/.local/bin /home/agent/.codex /home/agent/.claude /home/agent/workspace \
+    && ln -s "/home/agent/.local/share/claude/versions/${CLAUDE_VERSION}" /home/agent/.local/bin/claude \
+    && chown -R agent:agent /home/agent \
+    && rm -f /tmp/claude
+
 # Seed each container's private home with all files from the home template.
 # Agent state is mounted by the launchers and excluded from the build context.
-COPY --chown=codex:codex home/ /home/codex/
+COPY --chown=agent:agent home/ /home/agent/
 
-USER codex
-RUN mkdir -p /home/codex/.codex /home/codex/.claude /home/codex/workspace
-WORKDIR /home/codex/workspace
-ENTRYPOINT ["codex"]
+USER agent
+WORKDIR /home/agent/workspace
+ENTRYPOINT ["bash"]

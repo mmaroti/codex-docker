@@ -46,7 +46,7 @@ Each launcher passes additional arguments to its command. For example,
 versions. Set `AGENT_IMAGE` to use a different image. `run-codex.sh` also
 supports `CODEX_IMAGE`, which takes precedence.
 
-All launchers mount your project at `/home/codex/workspace`. Codex stores
+All launchers mount your project at `/home/agent/workspace`. Codex stores
 credentials and session state in `~/.codex-docker/`, and Claude Code uses
 `~/.claude-docker/`. Each agent launcher mounts its own directory, and
 `run-bash.sh` mounts both. Use `CODEX_DOCKER_HOME` and `CLAUDE_DOCKER_HOME`

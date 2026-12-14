@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-codex_uid=${CODEX_UID:-$(id -u)}
-codex_gid=${CODEX_GID:-$(id -g)}
+agent_uid=${AGENT_UID:-$(id -u)}
+agent_gid=${AGENT_GID:-$(id -g)}
 codex_home=${CODEX_DOCKER_HOME:-${HOME}/.codex-docker}
 codex_image=${CODEX_IMAGE:-${AGENT_IMAGE:-agent-docker:0.1.0}}
 workspace_dir=$(pwd -P)
@@ -17,16 +17,17 @@ docker_args=(
     run --rm --interactive --tty
     --cap-drop ALL
     --security-opt no-new-privileges
-    --user "${codex_uid}:${codex_gid}"
-    --tmpfs "/tmp:rw,exec,nosuid,nodev,size=4g,uid=${codex_uid},gid=${codex_gid},mode=1777"
-    --mount "type=bind,src=${workspace_dir},dst=/home/codex/workspace"
-    --mount "type=bind,src=${codex_home},dst=/home/codex/.codex"
-    --workdir /home/codex/workspace
-    --env CODEX_HOME=/home/codex/.codex
+    --user "${agent_uid}:${agent_gid}"
+    --tmpfs "/tmp:rw,exec,nosuid,nodev,size=4g,uid=${agent_uid},gid=${agent_gid},mode=1777"
+    --mount "type=bind,src=${workspace_dir},dst=/home/agent/workspace"
+    --mount "type=bind,src=${codex_home},dst=/home/agent/.codex"
+    --workdir /home/agent/workspace
+    --env CODEX_HOME=/home/agent/.codex
     --env UV_CACHE_DIR=/tmp/uv-cache
     # Codex tool shells may replace the image PATH, so pass the required paths
     # explicitly at container start as well.
-    --env PATH=/home/codex/bin:/opt/venv/bin:/opt/elan/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+    --env PATH=/home/agent/bin:/home/agent/.local/bin:/opt/venv/bin:/opt/elan/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+    --entrypoint codex
 )
 
 # Request GPU access only when the host exposes an NVIDIA GPU.
