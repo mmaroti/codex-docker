@@ -73,7 +73,6 @@ lean-mathlib.sh ProofWithMathlib.lean
 lake build
 ```
 
-Lean and Mathlib are pinned to v4.36.0. Comparator and the matching `leanexport`
-are included in the Lean toolchain, but `lake comparator` and `lake check` depend
-on a nested Bubblewrap sandbox that may be blocked by Docker's default security
-settings. These commands are not part of the supported container workflow.
+Lean and Mathlib are pinned to v4.36.0. Docker blocks Bubblewrap, so run
+`lake comparator` and `lake check` with `--inadvisably-no-sandbox`; the
+container is the sandbox.
